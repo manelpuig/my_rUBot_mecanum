@@ -1,16 +1,49 @@
+name: rubot_raspberry
+
+x-ros-environment: &ros-environment
+  ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-94}"
+  RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+  ROS_LOCALHOST_ONLY: "0"
+
+x-raspberry-image: &raspberry-image
+  image: "${RUBOT_IMAGE:-manelpuig/ros2-humble-ub-rubot:orbbec-usbcam}"
+  platform: linux/arm64
+
 services:
   rubot-admin:
-    image: manelpuig/ros2-humble-ub-rubot:orbbec
+    <<: *raspberry-image
+    network_mode: host
     privileged: true
-    ipc: host
+    environment:
+      <<: *ros-environment
+      RUBOT_CAMERA: "${RUBOT_CAMERA:-usb}"
     volumes:
+      - ../../..:/opt/rubot/repo:ro
+      - admin-workspace:/var/lib/rubot/workspace
       - /dev:/dev
       - /run/udev:/run/udev:ro
-    entrypoint: ["/entrypoint.robot.sh"]
-    command: ["/bringup.sh"]
+    command: ["admin"]
 
   rubot-student:
-    build:
-      args:
-        STUDENT_BASE_IMAGE: manelpuig/ros2-humble-ub-rubot:orbbec
-    image: rubot-robot-student:arm64
+    <<: *raspberry-image
+    network_mode: host
+    environment:
+      <<: *ros-environment
+      RUBOT_LAN_IP: "${RUBOT_LAN_IP:?Defineix RUBOT_LAN_IP al fitxer .env}"
+    volumes:
+      - type: bind
+        source: /etc/rubot/student-password.hash
+        target: /run/secrets/student-password.hash
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /etc/rubot/ssh
+        target: /etc/rubot/ssh
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["student"]
+
+volumes:
+  admin-workspace:

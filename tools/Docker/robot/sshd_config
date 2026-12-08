@@ -1,0 +1,11 @@
+Port 2223
+HostKey /etc/rubot/ssh/ssh_host_ed25519_key
+PermitRootLogin no
+AllowUsers student
+PasswordAuthentication yes
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+PubkeyAuthentication no
+UsePAM yes
+AllowTcpForwarding local
+Subsystem sftp internal-sftp
