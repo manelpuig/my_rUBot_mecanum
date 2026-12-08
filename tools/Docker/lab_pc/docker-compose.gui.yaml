@@ -1,0 +1,10 @@
+services:
+  lab-pc:
+    environment:
+      DISPLAY: "${DISPLAY:?Obre un terminal de la sessio grafica}"
+      XAUTHORITY: /tmp/lab-pc.xauth
+      QT_X11_NO_MITSHM: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - "${XAUTHORITY:?Indica el fitxer Xauthority de la sessio grafica}:/tmp/lab-pc.xauth:ro"
