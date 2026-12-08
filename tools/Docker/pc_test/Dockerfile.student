@@ -1,0 +1,44 @@
+ARG STUDENT_BASE_IMAGE=manelpuig/ros2-humble-ub-biorob:latest
+FROM ${STUDENT_BASE_IMAGE}
+
+USER root
+ARG ROS_DOMAIN_ID=93
+
+# Install SSH server.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create the student account and workspace.
+RUN if ! id student >/dev/null 2>&1; then \
+      useradd -m -s /bin/bash student; \
+    fi \
+    && mkdir -p /home/student/ros2_ws/src \
+    && chown -R student:student /home/student/ros2_ws \
+    && mkdir -p /run/sshd
+
+# SSH configuration for the local PC test.
+RUN printf '%s\n' \
+    'Port 2222' \
+    'ListenAddress 127.0.0.1' \
+    'HostKey /etc/ssh/ssh_host_ed25519_key' \
+    'UsePAM yes' \
+    'PasswordAuthentication yes' \
+    'KbdInteractiveAuthentication no' \
+    'PubkeyAuthentication no' \
+    'PermitRootLogin no' \
+    'PermitEmptyPasswords no' \
+    'AllowUsers student' \
+    'AllowTcpForwarding yes' \
+    'Subsystem sftp internal-sftp' \
+    > /etc/ssh/sshd_config_rubot
+
+# ROS environment for interactive student terminals.
+RUN printf '\n%s\n' \
+    'source /opt/ros/humble/setup.bash' \
+    "export ROS_DOMAIN_ID=${ROS_DOMAIN_ID}" \
+    'export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp' \
+    'export ROS_LOCALHOST_ONLY=0' \
+    >> /home/student/.bashrc
+
+CMD ["/usr/sbin/sshd", "-D", "-e", "-f", "/etc/ssh/sshd_config_rubot"]

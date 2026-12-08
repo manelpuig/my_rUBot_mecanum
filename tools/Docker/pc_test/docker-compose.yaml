@@ -1,0 +1,43 @@
+name: remoteroblab_test
+
+services:
+
+  rubot-admin:
+    image: manelpuig/ros2-humble-ub-biorob:latest
+    container_name: rubot_admin_test
+
+    network_mode: host
+
+    environment:
+      ROS_DOMAIN_ID: "93"
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_LOCALHOST_ONLY: "0"
+
+    volumes:
+      - ../../..:/root/my_rUBot_mecanum:ro
+
+    entrypoint: ["/bin/bash", "-c"]
+    command: ["exec sleep infinity"]
+
+  rubot-student:
+    build:
+      context: .
+      dockerfile: Dockerfile.student
+
+    image: rubot-student-test:local
+    container_name: rubot_student_test
+
+    network_mode: host
+
+    environment:
+      ROS_DOMAIN_ID: "93"
+      RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+      ROS_LOCALHOST_ONLY: "0"
+
+    entrypoint: []
+    command:
+      - /usr/sbin/sshd
+      - -D
+      - -e
+      - -f
+      - /etc/ssh/sshd_config_rubot

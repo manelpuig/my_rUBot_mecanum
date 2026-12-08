@@ -1,0 +1,36 @@
+name: rubot_robot
+
+x-ros-environment: &ros-environment
+  ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-94}"
+  RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+  ROS_LOCALHOST_ONLY: "0"
+
+services:
+  rubot-admin:
+    image: manelpuig/ros2-humble-ub-biorob:latest
+    network_mode: host
+    environment: *ros-environment
+    volumes:
+      - ../../..:/root/my_rUBot_mecanum:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        source /opt/ros/humble/setup.bash
+        exec ros2 topic pub /rubot/bringup_test std_msgs/msg/String "{data: 'rUBot local bringup'}" --rate 1
+
+  rubot-student:
+    build:
+      context: ../pc_test
+      dockerfile: Dockerfile.student
+      args:
+        ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-94}"
+    image: rubot-robot-student:local
+    network_mode: host
+    environment: *ros-environment
+    entrypoint: []
+    command: ["/usr/sbin/sshd", "-D", "-e", "-f", "/etc/ssh/sshd_config_rubot", "-p", "2223"]
+    volumes:
+      - student-home:/home/student
+
+volumes:
+  student-home:
