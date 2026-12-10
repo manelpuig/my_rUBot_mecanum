@@ -54,27 +54,64 @@ with `passwd student`.
 
 ### 1. Connect to Ubuntu Server and install Docker
 
-Boot the Pi from a 64-bit Ubuntu Server 22.04 SD card. Give it its assigned
-LAN address. From your **PC**, connect to the **Ubuntu account on the Pi**
-over the normal SSH port (22). Replace `YOUR_PI_USER` with the account you
-set up on Ubuntu. This example uses rUBot 1:
+Boot the Pi from a 64-bit Ubuntu Server 22.04 SD card. 
+
+To find its IP on
+the `Robotics_UB` mobile hotspot, connect the PC to the same hotspot and scan the hotspot subnet from the PC
+with a network scanner, like Angry IP Scanner, and match the MAC address. 
+
+#### Find the Pi with Angry IP Scanner
+
+Connect the PC and Pi to `Robotics_UB`. Download [Angry IP Scanner](https://angryip.org/download/)
+on the PC, scan the hotspot's IP range and match the MAC address shown on
+the phone to find the Pi's IP. Add **MAC Address** under **Tools > Fetchers**
+if needed. 
+
+#### Connect with VS Code Remote-SSH
+
+Install Microsoft's **Remote - SSH** extension in VS Code on the PC. Add this
+entry to the PC's SSH configuration file `~/.ssh/config`, replacing the IP
+and user with the Pi's values:
+
+```sshconfig
+Host rubot-pi
+    HostName 192.168.1.14
+    User ubuntu
+```
+
+From your **PC**, connect to the **Ubuntu account on the Pi** over SSH port
+22. Replace `YOUR_PI_USER` and the IP with
+your actual values. The following address is an example for the lab LAN:
 
 ```bash
 ssh YOUR_PI_USER@192.168.1.14
 ```
 
-Run the rest of the setup **inside this SSH session on the Pi**. Check
-that `uname -m` reports `aarch64`. Install Docker Engine and the Docker
-Compose plugin using the [Docker guide for Ubuntu](https://docs.docker.com/engine/install/ubuntu/).
-Then check that Docker and Compose are available:
+Run the rest of the setup **inside the SSH terminal on the Pi**. 
+
+For a fresh installation, configure Docker's official apt repository and
+install Engine and the Compose plugin, following the [Docker Ubuntu guide](https://docs.docker.com/engine/install/ubuntu/):
 
 ```bash
-uname -m
 sudo apt update
-sudo apt install -y git openssl
+sudo apt install -y ca-certificates curl git openssl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
 sudo docker version
 sudo docker compose version
+sudo docker run --rm hello-world
 ```
 
 ### 2. Clone the admin repository on the Pi
