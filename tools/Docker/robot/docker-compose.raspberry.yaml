@@ -21,6 +21,7 @@ services:
       RUBOT_MODE: "${RUBOT_MODE:-hardware}"
     volumes:
       - ./ros-env.sh:/usr/local/share/rubot/ros-env.sh:ro
+      - ./admin-bashrc.sh:/root/.bashrc:ro
       - ../../..:/opt/rubot/repo:ro
       - admin-workspace:/var/lib/rubot/workspace
       - /dev:/dev

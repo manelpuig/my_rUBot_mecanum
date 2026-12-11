@@ -34,6 +34,8 @@ printf '%s\n' 'Types: deb' 'URIs: https://download.docker.com/linux/ubuntu' 'Sui
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl enable --now docker
+sudo usermod -aG docker "$(id -un)"
+echo 'Docker access granted to the Pi user (equivalent to root access). Log out and reconnect to activate it.'
 
 if [[ "$source_repo" != "$target_repo" ]]; then
     if [[ -e "$target_repo" ]]; then

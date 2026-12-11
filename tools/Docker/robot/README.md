@@ -160,6 +160,13 @@ student password is `1234`; an existing password is preserved. Set a stronger
 password or restrict port 2223 to a trusted lab network. The student container
 is recreated at boot, so save student work externally.
 
+The installer adds the Pi user to the `docker` group, which grants root-equivalent
+access. Close the SSH session and reconnect to activate the new group. Install
+Microsoft's **Dev Containers** extension in VS Code on the PC, connect to the Pi
+with Remote-SSH, then select **Dev Containers: Attach to Running Container...**
+and choose `rubot-admin`. Check access with `docker ps` on the Pi without sudo.
+The installer cannot install extensions into the PC's VS Code.
+
 #### Connect with VS Code after automatic installation
 
 On the PC, install the **Remote - SSH** extension and add these entries to
@@ -327,7 +334,8 @@ sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml logs 
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec rubot-admin bash
 ```
 
-The last command opens an admin shell on the Pi; run `exit` to leave it.
+The last command opens an admin shell on the Pi with ROS and the compiled
+admin workspace sourced automatically; run `exit` to leave it.
 The shared checks below cover student SSH and ROS communication. Admin access
 is through the Pi's SSH account and `docker compose exec`; the admin container
 does not provide its own SSH server.
@@ -539,4 +547,6 @@ sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d
 
 Changes that require new packages still require rebuilding and publishing the
 image, followed by the image update procedure above.
+The admin container also mounts `admin-bashrc.sh` as `/root/.bashrc` to load
+ROS and the admin workspace when opening an interactive Bash shell.
 

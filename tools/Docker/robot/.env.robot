@@ -2,7 +2,7 @@
 
 # Raspberry Pi LAN IPv4 address. The student SSH server listens on this
 # address, port 2223. Set it to the Pi's actual address on the lab network.
-RUBOT_LAN_IP=10.173.59.219
+RUBOT_LAN_IP=10.32.185.219
 
 # ROS 2 domain shared by the admin, student, and any PC communicating with
 # this robot. Use a different domain for each robot on the same network.
