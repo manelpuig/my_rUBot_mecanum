@@ -128,12 +128,13 @@ bash install-raspberry.sh
 ```
 
 The installer installs Docker and Compose, preserves existing student SSH keys
-and password hash, builds the ARM64 image and admin workspace, starts both
-containers, and enables `rubot.service` at boot. It builds the image locally;
-publishing it to Docker Hub is a separate, optional step. On a fresh install
-the student password is `0000`: set a stronger password or restrict port 2223
-to a trusted lab network. The student container is recreated at boot, so save
-student work externally.
+and password hash, pulls the ARM64 image selected by `RUBOT_IMAGE` from the
+registry, builds the admin workspace, starts both containers, and enables
+`rubot.service` at boot. Internet access is required; if the image is private,
+run `sudo docker login` before running the installer. On a fresh install the
+student password is `1234`; an existing password is preserved. Set a stronger
+password or restrict port 2223 to a trusted lab network. The student container
+is recreated at boot, so save student work externally.
 
 #### Connect with VS Code after automatic installation
 

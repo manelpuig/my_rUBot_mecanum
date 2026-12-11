@@ -15,14 +15,13 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source_repo=$(cd -- "$script_dir/../../.." && pwd)
 target_repo=/opt/rubot/my_rUBot_mecanum
 target_dir=$target_repo/tools/Docker/robot
-image=manelpuig/ros2-humble-ub-rubot:orbbec-usbcam
 
 if [[ "$source_repo" != "$target_repo" ]] && [[ -n $(git -C "$source_repo" status --porcelain -- tools/Docker/robot ':!tools/Docker/robot/.env.robot') ]]; then
     echo 'Commit the changes in tools/Docker/robot before running the installer from this checkout.' >&2
     exit 1
 fi
 
-echo 'The student SSH password will be 0000. Use only on a trusted network.'
+echo 'A new student SSH password will be 1234; an existing password is preserved. Use only on a trusted network.'
 [[ -f "$script_dir/.env.robot" ]] || { echo 'Missing .env.robot; configure it first.' >&2; exit 1; }
 
 sudo -v
@@ -47,18 +46,17 @@ if [[ "$source_repo" != "$target_repo" ]]; then
     echo 'The clone contains committed files only. Commit all required changes before running the installer.'
 fi
 cd "$target_dir"
-image=$(sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml config --images | head -n 1)
 sudo install -d -m 0700 /etc/rubot /etc/rubot/ssh
 if ! sudo test -f /etc/rubot/ssh/ssh_host_ed25519_key; then
     sudo ssh-keygen -q -t ed25519 -N '' -f /etc/rubot/ssh/ssh_host_ed25519_key
 fi
 if ! sudo test -f /etc/rubot/student-password.hash; then
-    printf '0000\n' | sudo sh -c 'umask 077; openssl passwd -6 -stdin > /etc/rubot/student-password.hash'
+    printf '1234\n' | sudo sh -c 'umask 077; openssl passwd -6 -stdin > /etc/rubot/student-password.hash'
 else
     echo 'Keeping the existing student password hash.'
 fi
 
-sudo docker build --platform linux/arm64 -t "$image" .
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml pull
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml run --rm --no-deps rubot-admin build-admin
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d
 sudo install -m 0644 rubot.service /etc/systemd/system/rubot.service
@@ -67,4 +65,4 @@ sudo systemctl enable rubot.service
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml ps
 echo 'Installation complete. Admin: SSH to the Pi, then sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec rubot-admin bash.'
 echo 'Student: ssh -p 2223 student@<RUBOT_LAN_IP from .env.robot>'
-echo 'Image built locally. To publish: sudo docker login --username manelpuig; sudo docker push '"$image"
+echo 'Image pulled using RUBOT_IMAGE in .env.robot.'
