@@ -1,5 +1,5 @@
 # Edit for each Raspberry Pi before installation.
-RUBOT_LAN_IP=192.168.1.14
+RUBOT_LAN_IP=192.168.67.77
 ROS_DOMAIN_ID=94
 RUBOT_CAMERA=usb
 RUBOT_MODE=test
