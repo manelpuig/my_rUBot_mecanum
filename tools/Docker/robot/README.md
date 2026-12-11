@@ -380,6 +380,21 @@ ssh -p 2223 student@192.168.1.14
 git clone YOUR_FORK_URL /home/student/my_rUBot_mecanum
 ```
 
+Build the student workspace inside the container and load it in this terminal:
+
+```bash
+cd /home/student/my_rUBot_mecanum
+colcon build
+source install/local_setup.bash
+```
+
+New student terminals load the workspace automatically when it has been built.
+Interactive Bash terminals also enable shell and colcon completion when available;
+ROS 2 completion is provided by the sourced ROS environment.
+If the clone or build is missing, an interactive terminal displays the relevant
+instruction. The student container is recreated at boot, so commit and push
+work before ending the session.
+
 In VS Code, connect to `rubot-student` as described above and open
 `/home/student/my_rUBot_mecanum`.
 The student can publish to the robot's

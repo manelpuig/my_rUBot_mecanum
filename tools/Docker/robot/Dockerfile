@@ -3,7 +3,7 @@ FROM ros:humble-ros-base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake git openssh-server pkg-config python3-colcon-common-extensions \
+    bash-completion build-essential cmake git openssh-server pkg-config python3-colcon-common-extensions \
     python3-rosdep python3-serial libusb-1.0-0-dev libeigen3-dev \
     libdw-dev libgl1 libssl-dev libgflags-dev libgoogle-glog-dev nlohmann-json3-dev \
     ros-humble-backward-ros ros-humble-urdf ros-humble-xacro \
