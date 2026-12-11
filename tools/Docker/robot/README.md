@@ -52,6 +52,30 @@ with `passwd student`.
 
 ## Raspberry Pi ARM64
 
+### Proposed architecture
+
+The student's PC and the robot's Raspberry Pi connect to the same local
+network. The student uses VS Code Remote-SSH to connect to the Pi on port
+`2223` and work directly inside the `rubot-student` container.
+
+The Pi runs two containers:
+
+- **`rubot-admin`** starts the robot bringup in hardware mode, or a demo
+  talker in test mode. The `rubot.service` systemd service starts it at boot.
+- **`rubot-student`** provides the student's ROS 2 workspace. Student nodes
+  can exchange ROS 2 messages with the admin nodes to control the robot and
+  receive feedback. Both containers share the Pi's network and ROS domain.
+
+Running the student's nodes on the Pi keeps their ROS communication with the
+robot on the same host; Wi-Fi is used for the remote VS Code session. A
+closed-loop controller still needs to be implemented by the student and its
+performance depends on the system and application.
+
+The student container is recreated at boot, so students must save their work
+externally, for example by committing and pushing it to their repository.
+
+![Student PC and Raspberry Pi container architecture](./mode_rubot_docker.png)
+
 ### Connect to the Raspberry Pi
 
 Boot the Pi from a 64-bit Ubuntu Server 22.04 SD card. 
@@ -434,4 +458,67 @@ image. To see the revision included in the deployed image, run on the Pi:
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml run --rm --no-deps rubot-admin \
   git -C /opt/orbbec_ws/src/OrbbecSDK_ROS2 rev-parse HEAD
 ```
+
+## Daily use and updates
+
+### 1. Student session
+
+Before the robot is powered off, the student saves and pushes their work
+**inside `rubot-student`**:
+
+```bash
+cd /home/student/my_rUBot_mecanum
+git status
+git add <files-to-save>
+git commit -m "Save my work"
+git push
+```
+
+At the next boot, `rubot-student` is recreated empty. Connect again via
+VS Code Remote-SSH, then clone and build the student's repository:
+
+```bash
+git clone YOUR_FORK_URL /home/student/my_rUBot_mecanum
+cd /home/student/my_rUBot_mecanum
+colcon build
+source install/local_setup.bash
+```
+
+### 2. Updated admin ROS code
+
+When the admin ROS packages in the repository change, connect to the Pi as
+`ubuntu`. Check any local changes before pulling; preserve the Pi's
+`.env.robot` configuration if Git reports a conflict. Then rebuild the admin
+workspace and restart the admin container:
+
+```bash
+cd /opt/rubot/my_rUBot_mecanum
+git status
+git pull --ff-only
+cd tools/Docker/robot
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml run --rm --no-deps rubot-admin build-admin
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml restart rubot-admin
+```
+If updated code affects the rubot-student configuration, you have to recreate the rubot-student container:
+```bash
+sudo docker compose --env-file .env.robot \
+  -f docker-compose.raspberry.yaml up -d --no-deps --force-recreate rubot-student
+```
+
+### 3. Updated Docker image
+
+After the updated ARM64 image has been built and published, connect to the Pi
+as `ubuntu`, pull the image and recreate both containers. **First ask the
+student to push their work:** recreating `rubot-student` closes its sessions
+and deletes its local files.
+
+```bash
+cd /opt/rubot/my_rUBot_mecanum/tools/Docker/robot
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml pull
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d --force-recreate
+```
+
+If the admin ROS code also changed, follow case 2 to update and compile it.
+The student then clones and builds their workspace again as in case 1. A Git
+pull alone does not update the Docker image.
 
