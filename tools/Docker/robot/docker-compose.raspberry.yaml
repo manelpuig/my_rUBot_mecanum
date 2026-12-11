@@ -12,11 +12,13 @@ x-raspberry-image: &raspberry-image
 services:
   rubot-admin:
     <<: *raspberry-image
+    container_name: rubot-admin
     network_mode: host
     privileged: true
     environment:
       <<: *ros-environment
       RUBOT_CAMERA: "${RUBOT_CAMERA:-usb}"
+      RUBOT_MODE: "${RUBOT_MODE:-hardware}"
     volumes:
       - ../../..:/opt/rubot/repo:ro
       - admin-workspace:/var/lib/rubot/workspace
@@ -26,6 +28,7 @@ services:
 
   rubot-student:
     <<: *raspberry-image
+    container_name: rubot-student
     network_mode: host
     environment:
       <<: *ros-environment

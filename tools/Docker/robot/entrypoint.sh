@@ -9,6 +9,9 @@ case "${1:-}" in
         exec colcon build --base-paths /opt/rubot/repo/src --packages-up-to my_robot_bringup
         ;;
     admin)
+        if [[ "${RUBOT_MODE:-hardware}" == test ]]; then
+            exec ros2 run demo_nodes_cpp talker
+        fi
         setup=/var/lib/rubot/workspace/install/local_setup.bash
         if [[ ! -r "$setup" ]]; then
             echo "Cal compilar el workspace de l'admin amb build-admin abans del bringup." >&2
@@ -16,10 +19,11 @@ case "${1:-}" in
         fi
         source "$setup"
         case "${RUBOT_CAMERA:-usb}" in
-            usb) launch_file=my_robot_bringup_hw.launch.py ;;
+            usb) launch_file=my_robot_bringup_robust_hw.launch.py ;;
             dabai) launch_file=my_robot_bringup_hw_dabai.launch.py ;;
+            gemini) launch_file=my_robot_bringup_hw_orbbec.launch.py ;;
             *)
-                echo "RUBOT_CAMERA ha de ser usb o dabai." >&2
+                echo "RUBOT_CAMERA ha de ser usb, dabai o gemini." >&2
                 exit 1
                 ;;
         esac

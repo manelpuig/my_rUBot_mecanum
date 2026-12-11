@@ -8,9 +8,9 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/rubot/my_rUBot_mecanum/tools/Docker/robot
-ExecStart=/usr/bin/docker compose -f docker-compose.raspberry.yaml up -d --no-build --wait rubot-admin
-ExecStart=/usr/bin/docker compose -f docker-compose.raspberry.yaml up -d --no-build --no-deps --force-recreate --wait rubot-student
-ExecStop=/usr/bin/docker compose -f docker-compose.raspberry.yaml stop
+ExecStart=/usr/bin/docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d --no-build --wait rubot-admin
+ExecStart=/usr/bin/docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d --no-build --no-deps --force-recreate --wait rubot-student
+ExecStop=/usr/bin/docker compose --env-file .env.robot -f docker-compose.raspberry.yaml stop
 TimeoutStartSec=90
 
 [Install]

@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libdw-dev libgl1 libssl-dev libgflags-dev libgoogle-glog-dev nlohmann-json3-dev \
     ros-humble-backward-ros ros-humble-urdf ros-humble-xacro \
     ros-humble-image-transport-plugins ros-humble-joint-state-publisher \
-    ros-humble-robot-state-publisher ros-humble-rmw-cyclonedds-cpp ros-humble-v4l2-camera \
+    ros-humble-robot-state-publisher ros-humble-rmw-cyclonedds-cpp ros-humble-v4l2-camera ros-humble-demo-nodes-cpp \
     && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_* \
     && useradd --create-home --shell /bin/bash student \
     && mkdir -p /run/sshd
