@@ -522,3 +522,21 @@ If the admin ROS code also changed, follow case 2 to update and compile it.
 The student then clones and builds their workspace again as in case 1. A Git
 pull alone does not update the Docker image.
 
+### Updated ROS environment script
+
+Both Pi containers mount `tools/Docker/robot/ros-env.sh` from the host
+repository as a read-only file. After pulling changes to that script or its
+Compose mounts, recreate both containers to ensure they use the new file.
+First, the student must push their work: recreation deletes files stored only
+inside `rubot-student`.
+
+```bash
+cd /opt/rubot/my_rUBot_mecanum
+git pull --ff-only
+cd tools/Docker/robot
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d --force-recreate
+```
+
+Changes that require new packages still require rebuilding and publishing the
+image, followed by the image update procedure above.
+

@@ -20,6 +20,7 @@ services:
       RUBOT_CAMERA: "${RUBOT_CAMERA:-usb}"
       RUBOT_MODE: "${RUBOT_MODE:-hardware}"
     volumes:
+      - ./ros-env.sh:/usr/local/share/rubot/ros-env.sh:ro
       - ../../..:/opt/rubot/repo:ro
       - admin-workspace:/var/lib/rubot/workspace
       - /dev:/dev
@@ -34,18 +35,9 @@ services:
       <<: *ros-environment
       RUBOT_LAN_IP: "${RUBOT_LAN_IP:?Defineix RUBOT_LAN_IP al fitxer .env}"
     volumes:
-      - type: bind
-        source: /etc/rubot/student-password.hash
-        target: /run/secrets/student-password.hash
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: /etc/rubot/ssh
-        target: /etc/rubot/ssh
-        read_only: true
-        bind:
-          create_host_path: false
+      - ./ros-env.sh:/usr/local/share/rubot/ros-env.sh:ro
+      - /etc/rubot/student-password.hash:/run/secrets/student-password.hash:ro
+      - /etc/rubot/ssh:/etc/rubot/ssh:ro
     command: ["student"]
 
 volumes:
