@@ -52,40 +52,7 @@ with `passwd student`.
 
 ## Raspberry Pi ARM64
 
-### Automatic installation on a fresh Pi
-
-On Ubuntu Server 22.04 ARM64, connect as the user created in Raspberry Pi
-Imager (normally `ubuntu`), install Git, and clone the branch containing
-these files. Commit and push any local changes before cloning:
-
-```bash
-sudo apt update && sudo apt install -y git
-git clone --branch humble https://github.com/manelpuig/my_rUBot_mecanum.git ~/my_rUBot_mecanum
-nano ~/my_rUBot_mecanum/tools/Docker/robot/.env.robot
-bash ~/my_rUBot_mecanum/tools/Docker/robot/install-raspberry.sh
-```
-
-Set the Pi LAN IP, ROS domain, camera and mode in `.env.robot` before running
-the installer. It installs Docker, clones
-the committed checkout to `/opt/rubot/my_rUBot_mecanum`, builds the image and
-admin workspace, starts both services and enables startup at boot. It copies
-the configured `.env.robot` into `/opt/rubot/my_rUBot_mecanum/tools/Docker/robot/`.
-Existing SSH host keys and student password hash are preserved.
-The installer builds locally; publish the image separately with `sudo docker
-login --username manelpuig` and `sudo docker push
-manelpuig/ros2-humble-ub-rubot:orbbec-usbcam` if other Pis need to pull it.
-
-The container names are `rubot-admin` and `rubot-student`. Admin access is
-through the Pi's Ubuntu SSH account and its existing password, followed by
-`sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec rubot-admin bash`
-from the robot directory. There is no separate admin container password.
-For a fresh install the student SSH password is `0000`; this is weak, so
-restrict port 2223 to a trusted lab network or set a stronger password.
-The student container is recreated at boot; save student work externally.
-
-The following sections also document the manual setup.
-
-### 1. Connect to Ubuntu Server and install Docker
+### Connect to the Raspberry Pi
 
 Boot the Pi from a 64-bit Ubuntu Server 22.04 SD card. 
 
@@ -120,7 +87,87 @@ your actual values. The following address is an example for the lab LAN:
 ssh YOUR_PI_USER@192.168.1.14
 ```
 
-Run the rest of the setup **inside the SSH terminal on the Pi**. 
+Alternatively, in VS Code select **Remote-SSH: Connect to Host...** and
+choose `rubot-pi`. Open a terminal in the remote window. Run the remaining
+commands **on the Pi**, as its normal Ubuntu user.
+
+### Prepare the repository
+
+For either installation method, install Git and clone the `humble` branch
+to the location expected by the boot service. Commit and push required local
+changes before cloning. These commands assume this is a fresh Pi and the
+destination does not already exist:
+
+```bash
+sudo apt update
+sudo apt install -y git
+sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/rubot
+git clone --branch humble https://github.com/manelpuig/my_rUBot_mecanum.git /opt/rubot/my_rUBot_mecanum
+cd /opt/rubot/my_rUBot_mecanum/tools/Docker/robot
+```
+
+The admin service mounts this clone read-only. If using another location,
+update `WorkingDirectory` in `rubot.service` before enabling it. Choose one
+of the following installation methods.
+
+### Automatic installation on a fresh Pi
+
+Edit the robot configuration before running the installer:
+
+```bash
+nano .env.robot
+```
+
+Set `RUBOT_LAN_IP` to the Pi's actual LAN address and choose the ROS domain,
+camera and mode as described under **Configure the robot** below. For an
+initial test without hardware, set `RUBOT_MODE=test`. Then run as the normal
+Pi user, without `sudo` (the script requests it where needed):
+
+```bash
+bash install-raspberry.sh
+```
+
+The installer installs Docker and Compose, preserves existing student SSH keys
+and password hash, builds the ARM64 image and admin workspace, starts both
+containers, and enables `rubot.service` at boot. It builds the image locally;
+publishing it to Docker Hub is a separate, optional step. On a fresh install
+the student password is `0000`: set a stronger password or restrict port 2223
+to a trusted lab network. The student container is recreated at boot, so save
+student work externally.
+
+#### Connect with VS Code after automatic installation
+
+On the PC, install the **Remote - SSH** extension and add these entries to
+`~/.ssh/config`, replacing the IP with the Pi's address:
+
+```sshconfig
+Host rubot-student
+    HostName 192.168.1.14
+    User student
+    Port 2223
+
+Host rubot-pi
+    HostName 192.168.1.14
+    User ubuntu
+```
+
+- **Student:** select **Remote-SSH: Connect to Host... → rubot-student**.
+  Port `2223` connects directly to `rubot-student`.
+- **Admin:** connect to `rubot-pi`, open a VS Code terminal and run:
+
+  ```bash
+  cd /opt/rubot/my_rUBot_mecanum/tools/Docker/robot
+  sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec rubot-admin bash
+  ```
+
+  Run `exit` to leave the container. `rubot-admin` has no direct SSH port.
+
+### Manual installation on a fresh Pi
+
+After the common repository preparation above, perform the following steps
+on the Raspberry Pi, from `tools/Docker/robot`.
+
+#### 1. Install Docker
 
 For a fresh installation, configure Docker's official apt repository and
 install Engine and the Compose plugin, following the [Docker Ubuntu guide](https://docs.docker.com/engine/install/ubuntu/):
@@ -147,23 +194,7 @@ sudo docker compose version
 sudo docker run --rm hello-world
 ```
 
-### 2. Clone the admin repository on the Pi
-
-Make sure the branch you plan to clone includes the new Docker files.
-If they are still local to your PC, commit and push them before cloning.
-The commands below use the `humble` branch and place the clone where the
-included boot service expects it:
-
-```bash
-sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/rubot
-git clone --branch humble https://github.com/manelpuig/my_rUBot_mecanum.git /opt/rubot/my_rUBot_mecanum
-cd /opt/rubot/my_rUBot_mecanum/tools/Docker/robot
-```
-
-All Raspberry Pi Compose commands below run from this directory. The admin
-service mounts the root of this clone in read-only mode. If you choose a
-different clone location, also update `WorkingDirectory` in the installed
-`rubot.service` before enabling it.
+#### 2. Configure the robot
 
 Edit the versioned `.env.robot` file next to `docker-compose.raspberry.yaml`
 for this robot:
@@ -195,7 +226,7 @@ with `--env-file .env.robot`; it does not automatically discover that name.
 Assign a different ROS domain to each robot when several run on the same
 LAN. Set the same domain on the PC that runs RViz2 for that robot.
 
-### 3. Set up student SSH
+#### 3. Set up student SSH
 
 Generate the server key once on each Pi. Then choose the password for
 `student`. OpenSSL prompts for it and saves a hash on the Pi.
@@ -212,15 +243,21 @@ SSH for the student runs on port `2223` at the LAN address in `.env.robot`.
 If the Pi is reachable from other networks, limit access to that port
 to the lab LAN in the host firewall.
 
-### 4. Build and publish the ARM64 image
+#### 4. Build the ARM64 image
 
-On the 64-bit Raspberry Pi, build the image from this folder and publish it
-to Docker Hub. Create the `ros2-humble-ub-rubot` repository in your Docker
-Hub account first if needed. Run both commands in the same shell:
+On the 64-bit Raspberry Pi, build the image from this folder. Use the same
+image name as `RUBOT_IMAGE` in `.env.robot`:
 
 ```bash
 RUBOT_IMAGE=manelpuig/ros2-humble-ub-rubot:orbbec-usbcam
 sudo docker build --platform linux/arm64 -t "$RUBOT_IMAGE" .
+```
+
+Optionally publish it to Docker Hub for other Pis. Create the
+`ros2-humble-ub-rubot` repository in your Docker Hub account first if needed;
+run these commands in the same shell as the assignment above:
+
+```bash
 sudo docker login --username manelpuig
 sudo docker push "$RUBOT_IMAGE"
 ```
@@ -231,17 +268,19 @@ different tag. All Raspberry Pis can then pull the published ARM64 image.
 For a reproducible Orbbec driver, add `--build-arg
 ORBBEC_REVISION=YOUR_TESTED_COMMIT` to the build after testing the camera.
 
-### 5. Pull the image and compile the admin workspace
+#### 5. Compile the admin workspace
 
 Both services use `manelpuig/ros2-humble-ub-rubot:orbbec-usbcam` by default.
 
 ```bash
-sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml pull
 sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml run --rm --no-deps rubot-admin build-admin
 ```
 
-If the Docker Hub repository is private, run `sudo docker login` before the
-pull. The last command builds
+If using a published image instead of building locally, run
+`sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml pull`
+first (and `sudo docker login` if the repository is private). Do not pull
+after a local build unless you intend to use the published image for that tag.
+The build command compiles
 the ROS packages from your mounted clone into the persistent
 `admin-workspace` volume. After updating your clone with `git pull`, run
 `build-admin` again and restart `rubot-admin`.
@@ -250,7 +289,7 @@ To deploy a different tag, set `RUBOT_IMAGE` in `.env.robot` to its full image
 name. Pull the image again before
 running `docker compose --env-file .env.robot -f docker-compose.raspberry.yaml up -d`.
 
-### 6. Start and check both services
+#### 6. Start the services and enable startup
 
 With `RUBOT_MODE=test` in `.env.robot`, the admin service runs a ROS 2 talker
 instead of the hardware launch. Start both services, even when the Pi is
@@ -264,9 +303,7 @@ sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec 
 ```
 
 The last command opens an admin shell on the Pi; run `exit` to leave it.
-From the student's PC, connect with `ssh -p 2223 student@192.168.1.14`
-and run `ros2 run demo_nodes_cpp listener`. Messages from the admin talker
-confirm ROS communication. Stop the listener with Ctrl+C. Admin access here
+The shared checks below cover student SSH and ROS communication. Admin access
 is through the Pi's SSH account and `docker compose exec`; the admin container
 does not provide its own SSH server.
 
@@ -287,7 +324,49 @@ Starting the unit recreates the student container. Do this before a student
 starts working. At each boot the unit starts the admin service and creates a
 fresh student container.
 
-### 7. Connect as a student
+#### 7. Connect with VS Code after manual installation
+
+On the PC, install the **Remote - SSH** extension and add these entries to
+`~/.ssh/config`, replacing the IP with the Pi's address:
+
+```sshconfig
+Host rubot-student
+    HostName 192.168.1.14
+    User student
+    Port 2223
+
+Host rubot-pi
+    HostName 192.168.1.14
+    User ubuntu
+```
+
+- **Student:** select **Remote-SSH: Connect to Host... → rubot-student**.
+  Port `2223` connects directly to `rubot-student`.
+- **Admin:** connect to `rubot-pi`, open a VS Code terminal and run:
+
+  ```bash
+  cd /opt/rubot/my_rUBot_mecanum/tools/Docker/robot
+  sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml exec rubot-admin bash
+  ```
+
+  Run `exit` to leave the container. `rubot-admin` has no direct SSH port.
+
+### Check the services and connect
+
+After either installation, from `tools/Docker/robot` on the Pi check:
+
+```bash
+sudo docker compose --env-file .env.robot -f docker-compose.raspberry.yaml ps
+sudo systemctl is-enabled rubot.service
+```
+
+With `RUBOT_MODE=test`, connect from the student's PC using the Pi's actual
+address, then run `ros2 run demo_nodes_cpp listener`. Messages from the admin
+talker confirm ROS communication. Stop the listener with Ctrl+C. To check
+automatic startup, reboot the Pi and repeat the checks. The automatic installer
+enables the unit at boot; it starts the containers itself during installation.
+
+#### Connect as a student
 
 From the student's **PC**, connect to port `2223` on the Pi. After login,
 run `git clone` inside the student container:
@@ -300,8 +379,9 @@ ssh -p 2223 student@192.168.1.14
 git clone YOUR_FORK_URL /home/student/my_rUBot_mecanum
 ```
 
-Use the same address, port, and user in VS Code Remote‑SSH and open
-`/home/student/my_rUBot_mecanum`. The student can publish to the robot's
+In VS Code, connect to `rubot-student` as described above and open
+`/home/student/my_rUBot_mecanum`.
+The student can publish to the robot's
 ROS 2 control topics. Save changes with `git commit` and `git push` before
 the session ends. To start a new student session without rebooting, run
 this command **on the Pi as the admin**, from `tools/Docker/robot`:
